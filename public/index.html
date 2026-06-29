@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nalo</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Nalo</h1>
+          <p>Stateful objects for live software.</p>
+        </div>
+        <nav class="nav">
+          <a href="/room.html">Live Room</a>
+          <a href="/counter.html">Counter</a>
+          <a href="/chat.html">Chat</a>
+          <a href="/todo.html">Todo</a>
+        </nav>
+      </header>
+
+      <section class="grid">
+        <a class="tile" href="/room.html">
+          <h2>Live Room</h2>
+          <p>Presence, cursors, chat, and durable room state.</p>
+        </a>
+        <a class="tile" href="/counter.html">
+          <h2>Counter</h2>
+          <p>One object, durable state, instant broadcast.</p>
+        </a>
+        <a class="tile" href="/chat.html">
+          <h2>Chat</h2>
+          <p>Room state, message history, WebSocket fanout.</p>
+        </a>
+        <a class="tile" href="/todo.html">
+          <h2>Todo</h2>
+          <p>Shared list with live updates across tabs.</p>
+        </a>
+      </section>
+
+      <section class="panel">
+        <h2>Primitive</h2>
+        <pre><code>object = compute + storage + realtime channel</code></pre>
+      </section>
+    </main>
+  </body>
+</html>

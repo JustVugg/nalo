@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nalo Counter</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Counter</h1>
+          <p>Open this page in two tabs.</p>
+        </div>
+        <nav class="nav">
+          <a href="/">Home</a>
+          <a href="/room.html">Live Room</a>
+          <a href="/chat.html">Chat</a>
+          <a href="/todo.html">Todo</a>
+        </nav>
+      </header>
+
+      <span id="status" class="status"><span class="dot"></span> connecting</span>
+      <section class="panel">
+        <div id="count" class="metric">0</div>
+        <div class="toolbar">
+          <button id="dec">-1</button>
+          <button id="inc" class="primary">+1</button>
+          <button id="reset" class="danger">Reset</button>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const count = document.querySelector("#count");
+      const status = document.querySelector("#status");
+
+      function setStatus(label, live) {
+        status.classList.toggle("live", live);
+        status.lastChild.textContent = ` ${label}`;
+      }
+
+      function update(state) {
+        count.textContent = state.count;
+      }
+
+      async function action(name) {
+        const response = await fetch("/o/counter/global", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: name })
+        });
+        update(await response.json());
+      }
+
+      document.querySelector("#inc").addEventListener("click", () => action("inc"));
+      document.querySelector("#dec").addEventListener("click", () => action("dec"));
+      document.querySelector("#reset").addEventListener("click", () => action("reset"));
+
+      const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/counter/global`);
+      ws.addEventListener("open", () => setStatus("live", true));
+      ws.addEventListener("close", () => setStatus("closed", false));
+      ws.addEventListener("message", (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === "counter.state") update(data.state);
+      });
+    </script>
+  </body>
+</html>

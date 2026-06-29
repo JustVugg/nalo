@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nalo Chat</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Chat</h1>
+          <p>Messages are stored by the room object.</p>
+        </div>
+        <nav class="nav">
+          <a href="/">Home</a>
+          <a href="/room.html">Live Room</a>
+          <a href="/counter.html">Counter</a>
+          <a href="/todo.html">Todo</a>
+        </nav>
+      </header>
+
+      <span id="status" class="status"><span class="dot"></span> connecting</span>
+      <section class="panel">
+        <form id="form">
+          <input id="name" maxlength="32" placeholder="name" value="guest" />
+          <input id="text" maxlength="500" placeholder="message" autocomplete="off" />
+          <button class="primary">Send</button>
+        </form>
+        <div id="messages" class="list"></div>
+      </section>
+    </main>
+
+    <script>
+      const status = document.querySelector("#status");
+      const messages = document.querySelector("#messages");
+      const form = document.querySelector("#form");
+      const name = document.querySelector("#name");
+      const text = document.querySelector("#text");
+      const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/chat-room/lobby`);
+
+      function setStatus(label, live) {
+        status.classList.toggle("live", live);
+        status.lastChild.textContent = ` ${label}`;
+      }
+
+      function renderMessage(message) {
+        const row = document.createElement("div");
+        row.className = "message";
+        const time = new Date(message.createdAt).toLocaleTimeString();
+        row.innerHTML = `<strong></strong><time></time><p></p>`;
+        row.querySelector("strong").textContent = message.user;
+        row.querySelector("time").textContent = time;
+        row.querySelector("p").textContent = message.text;
+        messages.append(row);
+        messages.scrollTop = messages.scrollHeight;
+      }
+
+      ws.addEventListener("open", () => setStatus("live", true));
+      ws.addEventListener("close", () => setStatus("closed", false));
+      ws.addEventListener("message", (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === "chat.history") {
+          messages.replaceChildren();
+          data.state.messages.forEach(renderMessage);
+        }
+        if (data.type === "chat.message") renderMessage(data.message);
+      });
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!text.value.trim()) return;
+        ws.send(JSON.stringify({ type: "message", user: name.value || "guest", text: text.value }));
+        text.value = "";
+        text.focus();
+      });
+    </script>
+  </body>
+</html>

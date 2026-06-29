@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nalo Todo</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Todo</h1>
+          <p>A shared object coordinates every connected tab.</p>
+        </div>
+        <nav class="nav">
+          <a href="/">Home</a>
+          <a href="/room.html">Live Room</a>
+          <a href="/counter.html">Counter</a>
+          <a href="/chat.html">Chat</a>
+        </nav>
+      </header>
+
+      <span id="status" class="status"><span class="dot"></span> connecting</span>
+      <section class="panel">
+        <form id="form">
+          <input id="text" maxlength="200" placeholder="new item" autocomplete="off" />
+          <button class="primary">Add</button>
+        </form>
+        <div class="toolbar">
+          <button id="clear">Clear done</button>
+        </div>
+        <div id="todos" class="list"></div>
+      </section>
+    </main>
+
+    <script>
+      const status = document.querySelector("#status");
+      const todos = document.querySelector("#todos");
+      const form = document.querySelector("#form");
+      const text = document.querySelector("#text");
+      const clear = document.querySelector("#clear");
+      const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/todo-list/team`);
+
+      function setStatus(label, live) {
+        status.classList.toggle("live", live);
+        status.lastChild.textContent = ` ${label}`;
+      }
+
+      function render(state) {
+        todos.replaceChildren();
+        for (const todo of state.todos) {
+          const row = document.createElement("div");
+          row.className = `todo${todo.done ? " done" : ""}`;
+          const label = document.createElement("span");
+          label.textContent = todo.text;
+          const button = document.createElement("button");
+          button.textContent = todo.done ? "Undo" : "Done";
+          button.addEventListener("click", () => ws.send(JSON.stringify({ type: "toggle", id: todo.id })));
+          row.append(label, button);
+          todos.append(row);
+        }
+      }
+
+      ws.addEventListener("open", () => setStatus("live", true));
+      ws.addEventListener("close", () => setStatus("closed", false));
+      ws.addEventListener("message", (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === "todo.state") render(data.state);
+      });
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!text.value.trim()) return;
+        ws.send(JSON.stringify({ type: "add", text: text.value }));
+        text.value = "";
+        text.focus();
+      });
+
+      clear.addEventListener("click", () => ws.send(JSON.stringify({ type: "clear" })));
+    </script>
+  </body>
+</html>

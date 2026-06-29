@@ -1,0 +1,48 @@
+{
+  "name": "nalo-runtime",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Open-source Durable Objects for live applications.",
+  "license": "MIT",
+  "files": [
+    "bin",
+    "lib",
+    "objects",
+    "public",
+    "docs",
+    "README.md",
+    "LICENSE",
+    "CONTRIBUTING.md",
+    "SECURITY.md"
+  ],
+  "keywords": [
+    "durable-objects",
+    "realtime",
+    "websocket",
+    "stateful",
+    "runtime",
+    "live-apps"
+  ],
+  "bin": {
+    "nalo": "./bin/nalo.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./lib/runtime.d.ts",
+      "default": "./lib/runtime.js"
+    },
+    "./storage": {
+      "types": "./lib/storage.d.ts",
+      "default": "./lib/storage.js"
+    }
+  },
+  "scripts": {
+    "start": "node ./bin/nalo.js dev",
+    "demo": "node ./bin/nalo.js demo",
+    "doctor": "node ./bin/nalo.js doctor",
+    "test": "node test/run.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

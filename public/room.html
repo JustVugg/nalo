@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Nalo Live Room</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <h1>Live Room</h1>
+          <p>Open this page in two tabs and move your pointer.</p>
+        </div>
+        <nav class="nav">
+          <a href="/">Home</a>
+          <a href="/counter.html">Counter</a>
+          <a href="/chat.html">Chat</a>
+          <a href="/todo.html">Todo</a>
+        </nav>
+      </header>
+
+      <span id="status" class="status"><span class="dot"></span> connecting</span>
+
+      <section class="room">
+        <div id="stage" class="stage" aria-label="Shared cursor room"></div>
+
+        <aside class="side">
+          <section class="panel">
+            <h2>Profile</h2>
+            <form id="profileForm">
+              <input id="name" maxlength="32" placeholder="name" value="guest" />
+              <button class="primary">Set</button>
+            </form>
+          </section>
+
+          <section class="panel">
+            <h2>Online</h2>
+            <div id="people" class="people"></div>
+          </section>
+
+          <section class="panel">
+            <h2>Room Chat</h2>
+            <form id="chatForm">
+              <input id="text" maxlength="500" placeholder="message" autocomplete="off" />
+              <button class="primary">Send</button>
+            </form>
+            <div id="messages" class="list"></div>
+          </section>
+        </aside>
+      </section>
+    </main>
+
+    <script>
+      const status = document.querySelector("#status");
+      const stage = document.querySelector("#stage");
+      const people = document.querySelector("#people");
+      const messages = document.querySelector("#messages");
+      const profileForm = document.querySelector("#profileForm");
+      const chatForm = document.querySelector("#chatForm");
+      const nameInput = document.querySelector("#name");
+      const textInput = document.querySelector("#text");
+      const cursors = new Map();
+      const clients = new Map();
+      let self = null;
+      let pendingCursor = null;
+      let cursorFrame = 0;
+      let lastSentCursor = { x: -1, y: -1, at: 0 };
+
+      const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/live-room/demo`);
+
+      function setStatus(label, live) {
+        status.classList.toggle("live", live);
+        status.lastChild.textContent = ` ${label}`;
+      }
+
+      function renderState(state) {
+        clients.clear();
+        people.replaceChildren();
+        for (const client of state.clients) {
+          clients.set(client.id, client);
+          renderPerson(client);
+          renderCursor(client);
+        }
+
+        const activeIds = new Set(state.clients.map((client) => client.id));
+        for (const [id, node] of cursors) {
+          if (!activeIds.has(id)) {
+            node.remove();
+            cursors.delete(id);
+          }
+        }
+
+        messages.replaceChildren();
+        state.messages.forEach(renderMessage);
+      }
+
+      function renderPerson(client) {
+        const row = document.createElement("span");
+        row.className = "person";
+        row.style.setProperty("--person-color", client.color);
+        const dot = document.createElement("span");
+        dot.className = "swatch";
+        const label = document.createElement("span");
+        label.textContent = client.id === self ? `${client.name} (you)` : client.name;
+        row.append(dot, label);
+        people.append(row);
+      }
+
+      function renderCursor(client) {
+        let cursor = cursors.get(client.id);
+        if (!cursor) {
+          cursor = document.createElement("div");
+          cursor.className = "cursor";
+          cursor.innerHTML = "<span></span>";
+          stage.append(cursor);
+          cursors.set(client.id, cursor);
+        }
+        cursor.style.setProperty("--cursor-color", client.color);
+        cursor.style.left = `${client.x}%`;
+        cursor.style.top = `${client.y}%`;
+        cursor.querySelector("span").textContent = client.name;
+        cursor.style.opacity = client.id === self ? "0.45" : "1";
+      }
+
+      function renderMessage(message) {
+        const row = document.createElement("div");
+        row.className = "message";
+        row.innerHTML = "<strong></strong><time></time><p></p>";
+        row.querySelector("strong").textContent = message.user;
+        row.querySelector("strong").style.color = message.color;
+        row.querySelector("time").textContent = new Date(message.createdAt).toLocaleTimeString();
+        row.querySelector("p").textContent = message.text;
+        messages.append(row);
+      }
+
+      ws.addEventListener("open", () => setStatus("live", true));
+      ws.addEventListener("close", () => setStatus("closed", false));
+      ws.addEventListener("message", (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === "room.state") {
+          self = data.self;
+          renderState(data.state);
+        }
+        if (data.type === "room.presence") renderState(data.state);
+        if (data.type === "room.cursor") {
+          clients.set(data.client.id, data.client);
+          renderCursor(data.client);
+        }
+        if (data.type === "room.message") renderMessage(data.message);
+      });
+
+      profileForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        ws.send(JSON.stringify({ type: "profile", name: nameInput.value || "guest" }));
+      });
+
+      chatForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!textInput.value.trim()) return;
+        ws.send(JSON.stringify({ type: "message", text: textInput.value }));
+        textInput.value = "";
+        textInput.focus();
+      });
+
+      function queueCursor(event) {
+        const rect = stage.getBoundingClientRect();
+        pendingCursor = {
+          x: Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100)),
+          y: Math.max(0, Math.min(100, ((event.clientY - rect.top) / rect.height) * 100))
+        };
+
+        const ownClient = self ? clients.get(self) : null;
+        if (ownClient) {
+          renderCursor({ ...ownClient, ...pendingCursor });
+        }
+
+        if (!cursorFrame) {
+          cursorFrame = requestAnimationFrame(sendQueuedCursor);
+        }
+      }
+
+      function sendQueuedCursor() {
+        cursorFrame = 0;
+        if (!pendingCursor || ws.readyState !== WebSocket.OPEN) return;
+
+        const now = performance.now();
+        const dx = Math.abs(pendingCursor.x - lastSentCursor.x);
+        const dy = Math.abs(pendingCursor.y - lastSentCursor.y);
+        if (now - lastSentCursor.at < 33 || (dx < 0.25 && dy < 0.25)) {
+          return;
+        }
+
+        lastSentCursor = { ...pendingCursor, at: now };
+        ws.send(JSON.stringify({ type: "cursor", x: pendingCursor.x, y: pendingCursor.y }));
+      }
+
+      stage.addEventListener("pointermove", queueCursor);
+    </script>
+  </body>
+</html>
