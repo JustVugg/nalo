@@ -9,11 +9,16 @@
     "lib",
     "objects",
     "public",
+    "assets",
     "docs",
+    "scripts",
     "README.md",
     "LICENSE",
     "CONTRIBUTING.md",
-    "SECURITY.md"
+    "SECURITY.md",
+    "CODE_OF_CONDUCT.md",
+    "ROADMAP.md",
+    "SUPPORT.md"
   ],
   "keywords": [
     "durable-objects",
@@ -39,6 +44,7 @@
   "scripts": {
     "start": "node ./bin/nalo.js dev",
     "demo": "node ./bin/nalo.js demo",
+    "demo:gif": "node scripts/render-demo-gif.mjs",
     "doctor": "node ./bin/nalo.js doctor",
     "test": "node test/run.js"
   },

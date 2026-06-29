@@ -10,6 +10,8 @@ For `v0.1.0`:
 - [x] CLI app generator
 - [x] TypeScript declarations
 - [x] Browser demos
+- [x] README demo GIF
+- [x] Open source community files
 - [x] End-to-end tests
 - [x] GitHub Actions CI
 - [x] MIT license

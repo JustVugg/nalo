@@ -13,6 +13,7 @@ import { CounterObject } from "../objects/counter.js";
 
 const tests = [
   ["package manifest includes runtime assets", testPackageManifest],
+  ["README demo GIF exists", testReadmeDemoGif],
   ["JSONFileStore persists object namespaces", testStorage],
   ["MemoryStore supports object namespaces", testMemoryStore],
   ["counter object changes durable state", testCounter],
@@ -28,9 +29,29 @@ async function testPackageManifest() {
   const pkg = JSON.parse(await fs.readFile(path.join(process.cwd(), "package.json"), "utf8"));
   const shippedRoots = new Set(pkg.files);
 
-  for (const required of ["bin", "lib", "objects", "public", "README.md", "LICENSE"]) {
+  for (const required of [
+    "bin",
+    "lib",
+    "objects",
+    "public",
+    "assets",
+    "docs",
+    "scripts",
+    "README.md",
+    "LICENSE",
+    "ROADMAP.md"
+  ]) {
     assert.equal(shippedRoots.has(required), true, `${required} must be included in npm package files`);
   }
+}
+
+async function testReadmeDemoGif() {
+  const readme = await fs.readFile(path.join(process.cwd(), "README.md"), "utf8");
+  const match = readme.match(/!\[[^\]]*]\((assets\/[^)]+\.gif)\)/);
+  assert.ok(match, "README must include a demo GIF");
+
+  const asset = await fs.readFile(path.join(process.cwd(), match[1]));
+  assert.equal(asset.subarray(0, 6).toString("ascii"), "GIF89a");
 }
 
 async function testStorage() {
