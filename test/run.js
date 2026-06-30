@@ -13,6 +13,7 @@ import { CounterObject } from "../objects/counter.js";
 
 const tests = [
   ["package manifest includes runtime assets", testPackageManifest],
+  ["README logo exists", testReadmeLogo],
   ["README demo GIF exists", testReadmeDemoGif],
   ["JSONFileStore persists object namespaces", testStorage],
   ["MemoryStore supports object namespaces", testMemoryStore],
@@ -52,6 +53,15 @@ async function testReadmeDemoGif() {
 
   const asset = await fs.readFile(path.join(process.cwd(), match[1]));
   assert.equal(asset.subarray(0, 6).toString("ascii"), "GIF89a");
+}
+
+async function testReadmeLogo() {
+  const readme = await fs.readFile(path.join(process.cwd(), "README.md"), "utf8");
+  const match = readme.match(/<img src="(assets\/[^"]+\.png)"[^>]+alt="Nalo logo"/);
+  assert.ok(match, "README must include the Nalo logo");
+
+  const asset = await fs.readFile(path.join(process.cwd(), match[1]));
+  assert.equal(asset.subarray(1, 4).toString("ascii"), "PNG");
 }
 
 async function testStorage() {

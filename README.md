@@ -1,5 +1,9 @@
 # Nalo
 
+<p align="center">
+  <img src="assets/nalo-logo.png" width="112" alt="Nalo logo">
+</p>
+
 Open-source Durable Objects for live applications.
 
 ![Nalo live room demo](assets/nalo-live-room-demo.gif)
