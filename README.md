@@ -1,10 +1,22 @@
-# Nalo
-
-<p align="center">
-  <img src="assets/nalo-logo.png" width="112" alt="Nalo logo">
-</p>
-
-Open-source Durable Objects for live applications.
+<div align="center">
+  <img src="assets/nalo-logo.png" width="180" alt="Nalo logo">
+  <h1>NALO</h1>
+  <p><strong>Open-source Durable Objects for live applications.</strong></p>
+  <p>
+    Build chat rooms, presence, collaborative cursors, multiplayer sessions,
+    live dashboards, notifications, and user-scoped queues without assembling
+    Redis, WebSockets, sticky sessions, workers, locks, and tables by hand.
+  </p>
+  <p>
+    <code>durable-objects</code>
+    <code>realtime</code>
+    <code>websocket</code>
+    <code>stateful-runtime</code>
+    <code>live-apps</code>
+    <code>nodejs</code>
+    <code>zero-dependencies</code>
+  </p>
+</div>
 
 ![Nalo live room demo](assets/nalo-live-room-demo.gif)
 
@@ -18,10 +30,8 @@ runtime:
 object = compute + durable storage + realtime channel
 ```
 
-Use it for chat rooms, presence, collaborative cursors, multiplayer sessions,
-live dashboards, notifications, AI sessions, and user-scoped queues without
-assembling Redis, WebSockets, locks, sticky sessions, workers, and tables by
-hand.
+Use it for AI sessions and other live objects where one address should own
+state, connected clients, and event ordering.
 
 ## Why Developers Try It
 
